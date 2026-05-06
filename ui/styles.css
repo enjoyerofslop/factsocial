@@ -1,0 +1,274 @@
+/* factSocial - injected into Threads and Bluesky.
+   Selectors are namespaced with `factsocial-` to avoid collisions. */
+
+.factsocial-btn-wrap {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+/* When detection fails to find an action row, the button is appended to the
+   post container itself. Give it a bit of breathing room so it doesn't
+   collide with whatever was already at the bottom. */
+.factsocial-btn-wrap-fallback {
+  display: flex;
+  margin: 8px 0 4px 0;
+}
+
+.factsocial-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+  white-space: nowrap;
+}
+.factsocial-btn:hover {
+  background: rgba(127, 127, 127, 0.14);
+  border-color: rgba(127, 127, 127, 0.55);
+}
+.factsocial-btn[disabled] {
+  opacity: 0.65;
+  cursor: progress;
+}
+.factsocial-btn-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.factsocial-busy .factsocial-btn-icon {
+  animation: factsocial-spin 900ms linear infinite;
+}
+@keyframes factsocial-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.factsocial-result {
+  position: relative;
+  margin: 8px 0 4px 0;
+  padding: 12px 36px 12px 14px;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.07);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  word-wrap: break-word;
+}
+
+.factsocial-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.factsocial-verdict {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  border: 1px solid currentColor;
+  letter-spacing: 0.2px;
+}
+.factsocial-verdict-true        { color: #2e7d32; }
+.factsocial-verdict-mixed       { color: #b8860b; }
+.factsocial-verdict-false       { color: #c62828; }
+.factsocial-verdict-opinion     { color: #6a1b9a; }
+.factsocial-verdict-unverifiable{ color: #757575; }
+
+.factsocial-confidence { font-size: 12px; opacity: 0.75; }
+.factsocial-spacer { flex: 1; }
+
+.factsocial-summary { margin-bottom: 8px; }
+
+.factsocial-claims summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 4px;
+  user-select: none;
+}
+.factsocial-claims ul { padding-left: 18px; margin: 4px 0 0 0; }
+.factsocial-claims li { margin-bottom: 6px; list-style: disc; }
+.factsocial-claim-text { display: block; }
+.factsocial-claim-assessment {
+  display: block;
+  opacity: 0.82;
+  font-size: 12px;
+  margin-top: 1px;
+}
+
+.factsocial-caveats {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.factsocial-sources {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.factsocial-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.factsocial-source-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  background: rgba(127, 127, 127, 0.08);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.factsocial-source-chip:hover {
+  background: rgba(127, 127, 127, 0.18);
+  border-color: rgba(127, 127, 127, 0.65);
+  text-decoration: none;
+}
+.factsocial-source-chip:visited { color: inherit; }
+
+.factsocial-footer {
+  margin-top: 10px;
+  text-align: right;
+  opacity: 0.55;
+  font-size: 11px;
+}
+
+.factsocial-error { color: #c62828; }
+.factsocial-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.85;
+  color: inherit;
+}
+.factsocial-raw {
+  white-space: pre-wrap;
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 6px;
+  font-size: 11px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* Live progress card (shown while a fact-check is running) */
+.factsocial-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: factsocial-spin 800ms linear infinite;
+  vertical-align: -2px;
+}
+.factsocial-live-status {
+  font-weight: 600;
+  font-size: 13px;
+}
+.factsocial-live-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  opacity: 0.6;
+  font-weight: 500;
+}
+.factsocial-live-log {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.factsocial-live-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 4px 0;
+  border-top: 1px dashed rgba(127, 127, 127, 0.2);
+}
+.factsocial-live-item:first-child { border-top: none; }
+.factsocial-live-icon {
+  font-size: 13px;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+.factsocial-live-line { flex: 1; min-width: 0; }
+.factsocial-live-state {
+  margin-left: 6px;
+  opacity: 0.7;
+  font-size: 12px;
+}
+.factsocial-live-state.factsocial-live-error { color: #c62828; opacity: 1; }
+.factsocial-live-results {
+  list-style: none;
+  margin: 4px 0 0 0;
+  padding: 0 0 0 22px;
+  flex-basis: 100%;
+}
+.factsocial-live-results li {
+  font-size: 12px;
+  margin-bottom: 2px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.factsocial-live-results a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.factsocial-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.55;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.factsocial-close:hover {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+  .factsocial-result { background: rgba(255, 255, 255, 0.05); }
+  .factsocial-verdict-true        { color: #66bb6a; }
+  .factsocial-verdict-mixed       { color: #f4c542; }
+  .factsocial-verdict-false       { color: #ef5350; }
+  .factsocial-verdict-opinion     { color: #ba68c8; }
+  .factsocial-verdict-unverifiable{ color: #b0b0b0; }
+  .factsocial-error               { color: #ef5350; }
+  .factsocial-raw                 { background: rgba(255, 255, 255, 0.08); }
+}

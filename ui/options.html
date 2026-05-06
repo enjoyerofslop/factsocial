@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>factSocial — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <img src="../icons/icon.svg" width="40" height="40" alt="">
+      <div>
+        <h1>factSocial</h1>
+        <p class="muted">Fact-check Threads and Bluesky posts using a locally hosted LLM in LM Studio.</p>
+      </div>
+    </header>
+
+    <form id="settings-form" autocomplete="off">
+      <fieldset class="group">
+        <legend>LLM provider</legend>
+
+        <label class="field">
+          <span class="field-label">Provider</span>
+          <select id="llmProvider">
+            <option value="lmstudio">LM Studio (local, no API key)</option>
+            <option value="openrouter">OpenRouter (cloud, API key required)</option>
+          </select>
+          <span class="hint">LM Studio runs models on your own machine — fully local, no usage costs. OpenRouter is a paid cloud gateway that gives access to GPT-4, Claude, Gemini, Llama, Qwen, and 200+ other models behind a single API key.</span>
+        </label>
+
+        <div id="lmstudio-fields">
+          <label class="field">
+            <span class="field-label">LM Studio base URL</span>
+            <input type="url" id="lmStudioBaseUrl" placeholder="http://localhost:1234/v1">
+            <span class="hint">OpenAI-compatible endpoint of LM Studio's Local Server. Default is <code>http://localhost:1234/v1</code>.</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Model name</span>
+            <input type="text" id="lmStudioModel" placeholder="local-model" list="lmstudio-models">
+            <datalist id="lmstudio-models"></datalist>
+            <span class="hint">LM Studio usually routes to whichever model is loaded regardless of this value. Click <em>Test connection</em> below to autocomplete from loaded models.</span>
+          </label>
+        </div>
+
+        <div id="openrouter-fields" hidden>
+          <label class="field">
+            <span class="field-label">OpenRouter API key</span>
+            <input type="password" id="openRouterApiKey" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false">
+            <span class="hint">Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Stored locally; only sent to OpenRouter.</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Model</span>
+            <input type="text" id="openRouterModel" placeholder="openai/gpt-4o-mini" list="openrouter-models">
+            <datalist id="openrouter-models">
+              <option value="openai/gpt-4o-mini">openai/gpt-4o-mini — cheap, fast, reliable JSON + tools</option>
+              <option value="openai/gpt-4o">openai/gpt-4o — best OpenAI tool-use</option>
+              <option value="anthropic/claude-3.5-sonnet">anthropic/claude-3.5-sonnet — strong reasoning</option>
+              <option value="anthropic/claude-3.5-haiku">anthropic/claude-3.5-haiku — fast Anthropic</option>
+              <option value="google/gemini-2.0-flash-001">google/gemini-2.0-flash-001 — fast, cheap, web-aware</option>
+              <option value="meta-llama/llama-3.1-70b-instruct">meta-llama/llama-3.1-70b-instruct</option>
+              <option value="qwen/qwen-2.5-72b-instruct">qwen/qwen-2.5-72b-instruct</option>
+            </datalist>
+            <span class="hint">Use any OpenRouter model id (format <code>vendor/model</code>). Click <em>Test connection</em> to autocomplete from the full catalog. Models that don't support tools or JSON-schema will still work but may be less reliable.</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span class="field-label">Temperature</span>
+        <input type="number" id="temperature" min="0" max="2" step="0.05" value="0.2">
+        <span class="hint">Lower values produce more deterministic, conservative answers. <code>0.2</code> is a sensible default for fact-checking.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Max tokens</span>
+        <input type="number" id="maxTokens" min="128" max="32768" step="64" value="2048">
+        <span class="hint">Upper bound on the model's reply. Reasoning models (DeepSeek-R1, Qwen3-thinking, etc.) need more — try <code>4096</code> or <code>8192</code> if your replies come back empty.</span>
+      </label>
+
+      <fieldset class="group">
+        <legend>Web search (tool calling)</legend>
+        <p class="hint">When enabled, the extension exposes a <code>web_search</code> tool that the model can call to verify claims against live results. Requires a model that supports tool/function calling (Qwen3, Llama 3.1+, Mistral Large, etc.).</p>
+
+        <label class="field inline">
+          <input type="checkbox" id="webSearchEnabled">
+          <span>Enable web search</span>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Provider</span>
+          <select id="searchProvider">
+            <option value="duckduckgo">DuckDuckGo (no key, scraped HTML)</option>
+            <option value="brave">Brave Search API (free tier, key required)</option>
+            <option value="tavily">Tavily (LLM-tuned, key required)</option>
+          </select>
+          <span class="hint">DuckDuckGo works without setup but is fragile. Brave gives 2,000 free queries/month at <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>. Tavily is built for LLMs and offers 1,000 free at <a href="https://tavily.com" target="_blank" rel="noopener">tavily.com</a>.</span>
+        </label>
+
+        <label class="field" id="api-key-field">
+          <span class="field-label">API key</span>
+          <input type="password" id="searchApiKey" autocomplete="off" spellcheck="false">
+          <span class="hint">Stored locally in browser storage. Only sent to the provider you select.</span>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Results per search</span>
+          <input type="number" id="searchMaxResults" min="1" max="10" step="1">
+          <span class="hint">Default cap on results returned to the model per <code>web_search</code> call.</span>
+        </label>
+
+        <button type="button" id="testSearch" class="secondary">Test search</button>
+      </fieldset>
+
+      <label class="field">
+        <span class="field-label">System prompt</span>
+        <textarea id="systemPrompt" rows="14" spellcheck="false"></textarea>
+        <span class="hint">Sent as the system message before every fact-check. The default asks for a strict JSON response and instructs the model to use <code>web_search</code>.</span>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="reset">Reset to defaults</button>
+        <button type="button" id="test">Test LM Studio</button>
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <section class="callout">
+      <h2>Setup checklist</h2>
+      <p class="muted" style="margin-top:0">If using <strong>LM Studio</strong>:</p>
+      <ol>
+        <li>Open LM Studio and load a model that supports tool calling (Qwen3-Instruct, Llama 3.1+, Mistral Large, etc.).</li>
+        <li>Go to <strong>Local Server</strong> → <strong>Start Server</strong>.</li>
+        <li>Enable <strong>CORS</strong> in the server settings so this extension can reach <code>localhost</code>.</li>
+      </ol>
+      <p class="muted">If using <strong>OpenRouter</strong>:</p>
+      <ol>
+        <li>Create a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> and paste it above.</li>
+        <li>Add credit at <a href="https://openrouter.ai/credits" target="_blank" rel="noopener">openrouter.ai/credits</a> (most fact-checks cost a fraction of a cent).</li>
+        <li>Pick a model — <code>openai/gpt-4o-mini</code> is a good cheap default.</li>
+      </ol>
+      <p class="muted">Then visit <a href="https://www.threads.net" target="_blank" rel="noopener">threads.net</a> or <a href="https://bsky.app" target="_blank" rel="noopener">bsky.app</a> — you should see a <em>Fact-check</em> button on each post.</p>
+    </section>
+  </main>
+
+  <script src="../lib/browser-polyfill.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

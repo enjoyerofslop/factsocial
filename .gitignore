@@ -1,0 +1,41 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.bak
+
+# Build artifacts at the project root (produced by `make firefox` / `make chrome`).
+# The hosted copy at site/factsocial-0.1.1.xpi is intentionally NOT ignored;
+# it's the signed XPI users download from factsocial.download.
+/factsocial-*.xpi
+/factsocial-chrome-*.zip
+
+# Extracted Chrome bundle (created when testing "Load unpacked")
+/factsocial-chrome-*/
+
+# Makefile staging directory for the Chrome build
+/build/
+
+# Stray temp file from an earlier failed zip operation; safe to delete locally.
+/ziQJ8FAJ
+
+# Local environment files (in case you ever wire up a build step or env vars)
+.env
+.env.local
+*.log
+
+# Node, just in case anyone runs lint/build tools later
+node_modules/
+package-lock.json
+yarn.lock
+
+# Python scratch
+__pycache__/
+*.pyc
