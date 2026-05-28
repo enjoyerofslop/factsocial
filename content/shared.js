@@ -30,7 +30,7 @@
     if (lbl) lbl.textContent = busy ? "Checking…" : "Fact-check";
   }
 
-  function renderResult(targetEl, response) {
+  function renderResult(targetEl, response, postText) {
     // Replace any previous result already attached to this target
     const prev = targetEl.querySelector(":scope > ." + RESULT_CLASS);
     if (prev) {
@@ -151,15 +151,196 @@
       claimsHtml +
       caveatsHtml +
       sourcesHtml +
+      '<div class="factsocial-cn-host"></div>' +
       '<footer class="factsocial-footer">via local LLM · factSocial</footer>';
     card.appendChild(makeCloseBtn(card));
+    // Only offer the community-note action when we have a usable verdict
+    // (skipped on error cards and on the raw/no-JSON fallback above).
+    attachCommunityNoteAction(card, postText, r);
     targetEl.appendChild(card);
   }
 
-  // Send text to background; resolves with the API's structured response.
-  async function requestCheck(text) {
+  // Hang a "Write community note" button under the verdict. Click → spinner
+  // → renderCommunityNote populates the host with the note sub-card. The
+  // factCheck argument is the parsed verdict object (response.result).
+  function attachCommunityNoteAction(card, postText, factCheck) {
+    const host = card.querySelector(".factsocial-cn-host");
+    if (!host) return;
+    if (!postText || typeof postText !== "string" || !postText.trim()) {
+      // Without the original post text we can't ask for a note that opens
+      // with the right framing — better to hide the button than show one
+      // that produces a worse result.
+      return;
+    }
+    renderCommunityNoteIdle(host, postText, factCheck);
+  }
+
+  function renderCommunityNoteIdle(host, postText, factCheck) {
+    host.innerHTML =
+      '<button type="button" class="factsocial-cn-trigger">' +
+      '<span class="factsocial-cn-trigger-icon" aria-hidden="true">' +
+      '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M3 4h10M3 8h10M3 12h6"/></svg>' +
+      "</span>" +
+      '<span class="factsocial-cn-trigger-label">Write community note</span>' +
+      "</button>";
+    const trigger = host.querySelector(".factsocial-cn-trigger");
+    if (trigger) {
+      trigger.addEventListener("click", () => fireCommunityNote(host, postText, factCheck));
+    }
+  }
+
+  async function fireCommunityNote(host, postText, factCheck) {
+    renderCommunityNoteLoading(host);
+    let response;
     try {
-      return await browser.runtime.sendMessage({ type: "factcheck", text });
+      response = await requestCommunityNote(postText, factCheck);
+    } catch (err) {
+      response = { ok: false, error: (err && err.message) || String(err) };
+    }
+    renderCommunityNote(host, postText, factCheck, response);
+  }
+
+  function renderCommunityNoteLoading(host) {
+    host.innerHTML =
+      '<div class="factsocial-cn factsocial-cn-loading">' +
+      '<span class="factsocial-spinner" aria-hidden="true"></span>' +
+      '<span class="factsocial-cn-loading-label">Drafting a community note…</span>' +
+      "</div>";
+  }
+
+  function renderCommunityNote(host, postText, factCheck, response) {
+    const ok = response && response.ok;
+    if (!ok) {
+      const err = (response && response.error) || "Unknown error.";
+      host.innerHTML =
+        '<div class="factsocial-cn factsocial-cn-error">' +
+        '<div class="factsocial-cn-error-msg"><strong>Couldn\'t draft a note:</strong> ' +
+        escapeHtml(err) +
+        "</div>" +
+        '<div class="factsocial-cn-actions">' +
+        '<button type="button" class="factsocial-cn-retry">Try again</button>' +
+        "</div></div>";
+      const retry = host.querySelector(".factsocial-cn-retry");
+      if (retry) {
+        retry.addEventListener("click", () => fireCommunityNote(host, postText, factCheck));
+      }
+      return;
+    }
+
+    const note = String(response.note || "");
+    const sourceUrl = String(response.sourceUrl || "");
+    const target = Number(response.targetChars) || 400;
+    const charCount = note.length;
+    const overLimit = charCount > target;
+    const safeUrl = isSafeHttpUrl(sourceUrl) ? sourceUrl : "";
+    const domain = safeUrl ? extractDomain(safeUrl) : "";
+
+    const sourceHtml = safeUrl
+      ? '<a class="factsocial-source-chip factsocial-cn-source" href="' +
+        escapeHtml(safeUrl) +
+        '" target="_blank" rel="noopener noreferrer" title="' +
+        escapeHtml(safeUrl) +
+        '">' +
+        escapeHtml(domain || safeUrl) +
+        "</a>"
+      : "";
+
+    host.innerHTML =
+      '<div class="factsocial-cn factsocial-cn-ready">' +
+      '<div class="factsocial-cn-label">Community note draft</div>' +
+      '<div class="factsocial-cn-text"></div>' +
+      '<div class="factsocial-cn-meta">' +
+      (sourceHtml ? '<div class="factsocial-cn-source-wrap">' + sourceHtml + "</div>" : "") +
+      '<span class="factsocial-spacer"></span>' +
+      '<span class="factsocial-cn-counter' +
+      (overLimit ? " factsocial-cn-counter-over" : "") +
+      '" title="Soft target: ' +
+      target +
+      ' characters">' +
+      charCount +
+      "/" +
+      target +
+      "</span>" +
+      "</div>" +
+      '<div class="factsocial-cn-actions">' +
+      '<button type="button" class="factsocial-cn-copy">Copy</button>' +
+      '<button type="button" class="factsocial-cn-regen">Regenerate</button>' +
+      "</div></div>";
+
+    // Set the note via textContent so URLs/quotes render as plain text
+    // (innerHTML would risk interpreting < > if the model emitted any).
+    const textEl = host.querySelector(".factsocial-cn-text");
+    if (textEl) textEl.textContent = note;
+
+    const copyBtn = host.querySelector(".factsocial-cn-copy");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const payload = safeUrl ? note + " " + safeUrl : note;
+        const ok = await copyToClipboard(payload);
+        copyBtn.textContent = ok ? "Copied" : "Copy failed";
+        copyBtn.classList.toggle("factsocial-cn-copied", ok);
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("factsocial-cn-copied");
+        }, 1600);
+      });
+    }
+
+    const regenBtn = host.querySelector(".factsocial-cn-regen");
+    if (regenBtn) {
+      regenBtn.addEventListener("click", () => fireCommunityNote(host, postText, factCheck));
+    }
+  }
+
+  async function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // Fall through to the legacy path below.
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand && document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Send text to background; resolves with the API's structured response.
+  async function requestCheck(text, images) {
+    try {
+      return await browser.runtime.sendMessage({
+        type: "factcheck",
+        text,
+        images: Array.isArray(images) ? images : [],
+      });
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    }
+  }
+
+  // Send a community-note follow-up; resolves with { ok, note, sourceUrl, ... }.
+  // The factCheck argument is the parsed verdict object (response.result from
+  // the original fact-check). Single sendMessage round-trip — no streaming.
+  async function requestCommunityNote(text, factCheck) {
+    try {
+      return await browser.runtime.sendMessage({
+        type: "community-note",
+        text,
+        factCheck,
+      });
     } catch (err) {
       return { ok: false, error: (err && err.message) || String(err) };
     }
@@ -168,7 +349,13 @@
   // Streaming variant — opens a port and invokes onEvent for every progress /
   // result / error message from the background. Returns a disposer that
   // disconnects the port early if the caller wants to cancel.
-  function requestCheckStreaming(text, onEvent) {
+  function requestCheckStreaming(text, images, onEvent) {
+    // Back-compat: old call sites passed (text, onEvent). If `images` is a
+    // function, treat it as the callback.
+    if (typeof images === "function") {
+      onEvent = images;
+      images = [];
+    }
     let port;
     let settled = false; // result or error already delivered to caller?
     const safeEvent = (e) => {
@@ -199,11 +386,19 @@
       safeEvent({ type: "error", error: msg });
     });
     try {
-      port.postMessage({ type: "factcheck", text });
+      port.postMessage({
+        type: "factcheck",
+        text,
+        images: Array.isArray(images) ? images : [],
+      });
     } catch (err) {
       safeEvent({ type: "error", error: (err && err.message) || String(err) });
     }
     return () => {
+      // Mark as settled before disconnecting so the onDisconnect listener
+      // above doesn't fire a synthetic "error" event for what was a
+      // deliberate cancel by the caller.
+      settled = true;
       try {
         port.disconnect();
       } catch (_) {}
@@ -227,6 +422,10 @@
       '<span class="factsocial-live-elapsed" title="Elapsed time">0s</span>' +
       "</header>" +
       '<div class="factsocial-live-log"></div>';
+    // Close button doubles as cancel — if the content script attached a
+    // dispose function (via card.__factsocialDispose) we call it before
+    // removing the card so the in-flight LLM/search calls stop too.
+    card.appendChild(makeCloseBtn(card));
     targetEl.appendChild(card);
     startLiveTimer(card);
     return card;
@@ -288,6 +487,57 @@
         const status = card.querySelector(".factsocial-live-status");
         if (status) {
           status.title = `${event.providerLabel || "LLM"} · ${event.model}`;
+        }
+      }
+      const n = Number(event.imagesIncluded) || 0;
+      if (n > 0) {
+        appendLiveLog(
+          card,
+          '<span class="factsocial-live-icon">🖼</span><span class="factsocial-live-line">Including ' +
+            n +
+            " image" +
+            (n === 1 ? "" : "s") +
+            " from the post</span>"
+        );
+      }
+    } else if (phase === "images_fallback") {
+      const n = Number(event.count) || 0;
+      const verb =
+        event.reason === "lmstudio_required"
+          ? "Encoding " + n + " image" + (n === 1 ? "" : "s") + " for the local model"
+          : "Re-fetching " + n + " image" + (n === 1 ? "" : "s") + " locally (provider couldn't reach the URL)";
+      const item = appendLiveLog(
+        card,
+        '<span class="factsocial-live-icon">⤓</span><span class="factsocial-live-line">' +
+          escapeHtml(verb) +
+          ' <span class="factsocial-live-state">…</span></span>'
+      );
+      if (item) item.dataset.factsocialImagesFallback = "1";
+    } else if (phase === "images_fallback_done") {
+      const log = card.querySelector(".factsocial-live-log");
+      const items = log ? log.querySelectorAll(".factsocial-live-item") : [];
+      let target = null;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (it.dataset.factsocialImagesFallback && !it.dataset.factsocialDone) {
+          target = it;
+          break;
+        }
+      }
+      if (target) {
+        target.dataset.factsocialDone = "1";
+        const state = target.querySelector(".factsocial-live-state");
+        if (state) {
+          const enc = Number(event.encoded) || 0;
+          const tot = Number(event.total) || 0;
+          if (enc === 0) {
+            state.textContent = "(all failed)";
+            state.classList.add("factsocial-live-error");
+          } else if (enc < tot) {
+            state.textContent = enc + " of " + tot + " ok";
+          } else {
+            state.textContent = "ok";
+          }
         }
       }
     } else if (phase === "heartbeat") {
@@ -366,8 +616,20 @@
     btn.className = "factsocial-close";
     btn.type = "button";
     btn.setAttribute("aria-label", "Close");
+    btn.title = "Close (and cancel if still running)";
     btn.textContent = "×";
-    btn.addEventListener("click", () => card.remove());
+    btn.addEventListener("click", () => {
+      // If the caller attached a disposer, fire it so an in-flight check
+      // stops (port disconnects, button re-enables). Result/error cards
+      // never set this, so the call is a no-op for them.
+      try {
+        if (typeof card.__factsocialDispose === "function") {
+          card.__factsocialDispose();
+        }
+      } catch (_) {}
+      stopLiveTimer(card);
+      card.remove();
+    });
     return btn;
   }
 
@@ -462,6 +724,7 @@
     renderResult,
     requestCheck,
     requestCheckStreaming,
+    requestCommunityNote,
     beginLiveCard,
     handleProgress,
     throttle,

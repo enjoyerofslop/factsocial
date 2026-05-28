@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "factSocial",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fact-check Threads and Bluesky posts using a locally hosted LLM in LM Studio or via OpenRouter.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -20,6 +20,9 @@
     "https://openrouter.ai/*",
     "https://api.search.brave.com/*",
     "https://api.tavily.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*",
+    "https://cdn.bsky.app/*",
     "*://*.threads.net/*",
     "*://*.threads.com/*",
     "*://*.bsky.app/*"

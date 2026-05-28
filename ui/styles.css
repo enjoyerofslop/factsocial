@@ -262,6 +262,119 @@
   background: rgba(127, 127, 127, 0.15);
 }
 
+/* Community-note sub-card (rendered under the verdict on click) */
+.factsocial-cn-host {
+  margin-top: 12px;
+}
+.factsocial-cn-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.factsocial-cn-trigger:hover {
+  background: rgba(127, 127, 127, 0.14);
+  border-color: rgba(127, 127, 127, 0.6);
+}
+.factsocial-cn-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.factsocial-cn {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.05);
+  font-size: 13px;
+}
+.factsocial-cn-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.factsocial-cn-loading-label {
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+.factsocial-cn-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-bottom: 6px;
+}
+.factsocial-cn-text {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  line-height: 1.5;
+  font-size: 13.5px;
+}
+.factsocial-cn-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.factsocial-cn-source-wrap {
+  display: inline-flex;
+}
+.factsocial-cn-counter {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+.factsocial-cn-counter-over {
+  color: #c62828;
+  opacity: 1;
+  font-weight: 600;
+}
+.factsocial-cn-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.factsocial-cn-actions button {
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.factsocial-cn-actions button:hover {
+  background: rgba(127, 127, 127, 0.14);
+  border-color: rgba(127, 127, 127, 0.6);
+}
+.factsocial-cn-copied {
+  background: rgba(46, 125, 50, 0.15) !important;
+  border-color: #2e7d32 !important;
+  color: #2e7d32;
+}
+.factsocial-cn-error {
+  border-color: rgba(198, 40, 40, 0.5);
+  background: rgba(198, 40, 40, 0.07);
+}
+.factsocial-cn-error-msg {
+  color: #c62828;
+}
+
 @media (prefers-color-scheme: dark) {
   .factsocial-result { background: rgba(255, 255, 255, 0.05); }
   .factsocial-verdict-true        { color: #66bb6a; }
@@ -271,4 +384,12 @@
   .factsocial-verdict-unverifiable{ color: #b0b0b0; }
   .factsocial-error               { color: #ef5350; }
   .factsocial-raw                 { background: rgba(255, 255, 255, 0.08); }
+  .factsocial-cn                  { background: rgba(255, 255, 255, 0.04); }
+  .factsocial-cn-counter-over     { color: #ef5350; }
+  .factsocial-cn-error-msg        { color: #ef5350; }
+  .factsocial-cn-copied           {
+    background: rgba(102, 187, 106, 0.18) !important;
+    border-color: #66bb6a !important;
+    color: #66bb6a;
+  }
 }

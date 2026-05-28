@@ -43,6 +43,65 @@
     return probe.parentElement || null;
   }
 
+  // Threads serves post images from Instagram's CDN. Avatars come from the
+  // same hosts but are wrapped in profile-link anchors and rendered small,
+  // so we filter on both signals.
+  const IMAGE_HOST_RE = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+
+  // Pick the highest-resolution candidate from an <img>'s srcset, falling
+  // back to its src. Threads uses srcset to ship a 320 / 640 / 1080 ladder;
+  // taking the largest gives the model the cleanest signal.
+  function bestSrc(img) {
+    const set = img.getAttribute("srcset") || "";
+    if (set) {
+      const candidates = set
+        .split(",")
+        .map((entry) => {
+          const parts = entry.trim().split(/\s+/);
+          const u = parts[0];
+          const w = parseInt(parts[1] || "0", 10) || 0;
+          return { u, w };
+        })
+        .filter((c) => c.u);
+      candidates.sort((a, b) => b.w - a.w);
+      if (candidates[0]) return candidates[0].u;
+    }
+    return img.currentSrc || img.src || "";
+  }
+
+  // Find post-body images attached to this post element.
+  function extractImages(post) {
+    const out = [];
+    const seen = new Set();
+    const imgs = post.querySelectorAll("img");
+    for (const img of imgs) {
+      const src = bestSrc(img);
+      if (!src || !/^https?:/i.test(src)) continue;
+
+      let host = "";
+      try {
+        host = new URL(src).hostname;
+      } catch (_) {
+        continue;
+      }
+      if (!IMAGE_HOST_RE.test(host)) continue;
+
+      // Skip avatars — Threads wraps profile photos in /@user links.
+      if (img.closest('a[href*="/@"]')) continue;
+
+      // Skip tiny images (avatars, reaction bubbles). naturalWidth is 0 if
+      // the image hasn't finished loading; fall back to rendered size.
+      const w = img.naturalWidth || img.getBoundingClientRect().width || 0;
+      if (w && w < 80) continue;
+
+      if (seen.has(src)) continue;
+      seen.add(src);
+      out.push(src);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+
   // Pull the most likely body-text out of a post element.
   function extractText(post) {
     // Strategy 1: Threads exposes spans with class containing 'x1lliihq' or
@@ -155,16 +214,17 @@
         });
         return;
       }
+      const images = extractImages(post);
       FS.setBusy(btn, true);
       const card = FS.beginLiveCard(post);
       let finalized = false;
       const finalize = (resp) => {
         if (finalized) return;
         finalized = true;
-        FS.renderResult(post, resp);
+        FS.renderResult(post, resp, text);
         FS.setBusy(btn, false);
       };
-      FS.requestCheckStreaming(text, (event) => {
+      const dispose = FS.requestCheckStreaming(text, images, (event) => {
         if (event.type === "progress") {
           FS.handleProgress(card, event);
         } else if (event.type === "result") {
@@ -178,6 +238,13 @@
           });
         }
       });
+      // Wire the live card's close × to cancel the in-flight check rather
+      // than leaving the background to keep burning tokens after dismiss.
+      card.__factsocialDispose = () => {
+        try { dispose(); } catch (_) {}
+        finalized = true;
+        FS.setBusy(btn, false);
+      };
     });
 
     const wrap = document.createElement("div");

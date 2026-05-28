@@ -3,7 +3,7 @@
 # Bump VERSION when you bump manifest.json + manifest.chrome.json so the
 # output filenames track the manifest version.
 
-VERSION := 0.2.0
+VERSION := 0.3.0
 
 XPI := factsocial-$(VERSION).xpi
 ZIP := factsocial-chrome-$(VERSION).zip

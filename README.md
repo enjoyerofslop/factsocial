@@ -13,7 +13,7 @@ The point: keep the entire fact-checking workflow in your hands, with full trans
 | Browser | Store listing | Direct install |
 |---|---|---|
 | Firefox 115+ | Mozilla Add-ons review pending | [Mozilla-signed `.xpi`](site/factsocial-0.1.1.xpi) |
-| Chrome 116+ | Chrome Web Store review submitted | Load unpacked from [`factsocial-chrome-0.2.0.zip`](factsocial-chrome-0.2.0.zip) |
+| Chrome 116+ | Chrome Web Store review submitted | Load unpacked from [`factsocial-chrome-0.3.0.zip`](factsocial-chrome-0.3.0.zip) |
 
 Both stores will get a one-click install button once review completes.
 
@@ -35,6 +35,7 @@ Both stores will get a one-click install button once review completes.
 - **Current date/time injected** into the system prompt so the model interprets "today" / "yesterday" / "this week" relative to *now* rather than its training cutoff.
 - **Reasoning-model friendly** — strips `<think>` and `<reasoning>` blocks, falls back to `reasoning_content` when `content` is empty, retries with `response_format` removed if a model rejects schema enforcement.
 - **Source backfill** — if the model uses search results but forgets to populate the `sources` field, the extension fills it from the actual search results that were fed to the model.
+- **Optional vision support** — toggle on to send up to four post images alongside the text, so a vision-capable model (GPT-4o, Claude 3.5 Sonnet, Gemini 2.0 Flash, multimodal LM Studio models) can read screenshots, charts, and photos. URL pass-through by default; falls back to extension-side base64 fetch if the provider can't reach the CDN URL.
 
 ---
 
@@ -68,7 +69,7 @@ Both stores will get a one-click install button once review completes.
 
 **Option B — Load unpacked** (works today):
 
-1. Download [`factsocial-chrome-0.2.0.zip`](factsocial-chrome-0.2.0.zip) and unzip it somewhere (e.g. `~/factsocial-chrome`).
+1. Download [`factsocial-chrome-0.3.0.zip`](factsocial-chrome-0.3.0.zip) and unzip it somewhere (e.g. `~/factsocial-chrome`).
 2. Visit `chrome://extensions`. Toggle **Developer mode** on (top right).
 3. Click **Load unpacked** → pick the unzipped folder.
 
@@ -185,6 +186,7 @@ What gets sent where:
 | Data | Sent to | When |
 |---|---|---|
 | Post text (the body of the post you click Fact-check on) | LM Studio (localhost) **or** OpenRouter | On click |
+| Post images (only if **Send post images to the model** is enabled) | LM Studio (localhost) **or** OpenRouter, as `image_url` content blocks. URLs from `cdninstagram.com` / `fbcdn.net` / `cdn.bsky.app` pass through directly; if the provider fails to fetch one, the extension fetches it locally and sends the bytes as base64. | On click, when the toggle is on |
 | Search queries derived from the post | DuckDuckGo / Brave / Tavily | When the model calls `web_search` |
 | Your API keys | Stored in `browser.storage.local` only; sent to their respective providers in the `Authorization` / `X-Subscription-Token` headers | On every request |
 | Your settings | Stored in `browser.storage.local` only — never transmitted | n/a |
@@ -229,7 +231,7 @@ factsocial/
 │   ├── _headers               Cloudflare Pages MIME-type rules for the .xpi
 │   ├── sitemap.xml, robots.txt
 │   └── factsocial-0.1.1.xpi   Mozilla-signed extension hosted for direct install
-├── factsocial-chrome-0.2.0.zip  Chrome dev install bundle
+├── factsocial-chrome-0.3.0.zip  Chrome dev install bundle
 ├── Makefile                   Build targets: firefox / chrome / clean
 └── LICENSE                    MIT
 ```
@@ -245,7 +247,7 @@ make firefox
 
 # Chrome ZIP (manifest.chrome.json renamed to manifest.json + everything for MV3)
 make chrome
-# → produces factsocial-chrome-0.2.0.zip
+# → produces factsocial-chrome-0.3.0.zip
 
 # Both at once
 make all
@@ -325,7 +327,7 @@ If the new provider returns HTML rather than JSON, gate the parsing path with `t
 - **Threads' DOM is unstable.** Detection uses three strategies and a fallback, but if Meta ships a major UI overhaul, the selectors may need updates.
 - **DuckDuckGo HTML scraping is Firefox-only** because Chrome MV3 service workers don't expose `DOMParser`. Brave or Tavily are the recommended cross-browser options.
 - **Chrome MV3 service workers can suspend during long fact-checks.** Mitigated by an active runtime port plus a `chrome.alarms` keepalive started for each fact-check, but not guaranteed if Chrome decides to terminate the worker for memory pressure. If you see the silent-disconnect error, retry; the heartbeat usually wins.
-- **No image/video understanding.** Posts that are mostly media with little text get fact-checked on the text only. Vision-capable models on OpenRouter (gpt-4o, claude-3.5-sonnet, gemini-2.0-flash) could process images if the content script extracted them and the background sent them as `image_url` content blocks; this isn't wired up yet.
+- **No video understanding.** Vision-capable models can read images attached to a post when **Send post images to the model** is enabled, but video frames aren't extracted. Posts that are mostly video get fact-checked on the text only.
 - **Local-only LLMs without internet access** can't verify novel current-events claims, only assess them against weights. Use OpenRouter, or enable web search to give a local model browsing power via the `web_search` tool.
 
 ---
@@ -336,7 +338,6 @@ Issues and pull requests welcome. The codebase is small (~1500 LOC across a hand
 
 A few areas that could use help:
 
-- **Vision support** — wire image extraction in content scripts and `image_url` content blocks in `background.js` for vision-capable models.
 - **More social platforms** — the architecture (content scripts per platform + shared rendering) makes it straightforward to add Mastodon, X/Twitter, Reddit, etc. The Threads detection in `content/threads.js` is a good template for sites with frequently-changing DOM; the Bluesky detection in `content/bluesky.js` shows the easier path when the site exposes stable `data-testid` attributes.
 - **More LLM providers** — Anthropic direct API, OpenAI direct, Groq, Together, etc. See *Adding a new LLM provider* above.
 

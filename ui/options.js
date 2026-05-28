@@ -45,10 +45,12 @@ function fillForm(s) {
   $("temperature").value = s.temperature;
   $("maxTokens").value = s.maxTokens;
   $("systemPrompt").value = s.systemPrompt;
+  $("communityNotePrompt").value = s.communityNotePrompt || DEFAULTS.communityNotePrompt;
   $("webSearchEnabled").checked = !!s.webSearchEnabled;
   $("searchProvider").value = s.searchProvider || "duckduckgo";
   $("searchApiKey").value = s.searchApiKey || "";
   $("searchMaxResults").value = s.searchMaxResults || 5;
+  $("imagesEnabled").checked = !!s.imagesEnabled;
 
   updateApiKeyVisibility();
   updateProviderVisibility();
@@ -65,10 +67,12 @@ function readForm() {
     temperature: clampFloat($("temperature").value, 0, 2, DEFAULTS.temperature),
     maxTokens: clampInt($("maxTokens").value, 128, 32768, DEFAULTS.maxTokens),
     systemPrompt: $("systemPrompt").value || DEFAULTS.systemPrompt,
+    communityNotePrompt: $("communityNotePrompt").value || DEFAULTS.communityNotePrompt,
     webSearchEnabled: $("webSearchEnabled").checked,
     searchProvider: $("searchProvider").value || "duckduckgo",
     searchApiKey: $("searchApiKey").value.trim(),
     searchMaxResults: clampInt($("searchMaxResults").value, 1, 10, DEFAULTS.searchMaxResults),
+    imagesEnabled: $("imagesEnabled").checked,
   };
 }
 

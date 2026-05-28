@@ -6,14 +6,19 @@ desktop.ini
 # Editors / IDEs
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 *~
 *.bak
 
+# The static splash site at factsocial.download lives in this folder during
+# development but is deployed separately. It contains a Google Analytics tag
+# and is not part of the extension's source — keep it out of the public repo.
+/site/
+
 # Build artifacts at the project root (produced by `make firefox` / `make chrome`).
-# The hosted copy at site/factsocial-0.1.1.xpi is intentionally NOT ignored;
-# it's the signed XPI users download from factsocial.download.
+# Distribute these via GitHub Releases, not the repo.
 /factsocial-*.xpi
 /factsocial-chrome-*.zip
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "factSocial",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fact-check Threads and Bluesky posts using a locally hosted LLM in LM Studio or via OpenRouter.",
   "icons": {
     "48": "icons/icon.svg",
@@ -25,12 +25,15 @@
     "https://duckduckgo.com/*",
     "https://api.search.brave.com/*",
     "https://api.tavily.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*",
+    "https://cdn.bsky.app/*",
     "*://*.threads.net/*",
     "*://*.threads.com/*",
     "*://*.bsky.app/*"
   ],
   "background": {
-    "scripts": ["lib/browser-polyfill.js", "prompts/system-prompt.js", "background.js"],
+    "scripts": ["lib/browser-polyfill.js", "prompts/system-prompt.js", "prompts/community-notes.js", "background.js"],
     "persistent": true
   },
   "content_scripts": [

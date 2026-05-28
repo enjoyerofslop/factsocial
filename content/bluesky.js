@@ -35,6 +35,43 @@
     return anchor.parentElement || null;
   }
 
+  // Bluesky serves post images from cdn.bsky.app. The path encodes the role:
+  //   /img/feed_thumbnail/...  — small preview
+  //   /img/feed_fullsize/...   — full post image
+  //   /img/avatar/...          — profile photo (skip)
+  // We promote thumbnails to fullsize when possible to give the model better
+  // detail on text/numbers in screenshots.
+  function extractImages(post) {
+    const out = [];
+    const seen = new Set();
+    const imgs = post.querySelectorAll("img");
+    for (const img of imgs) {
+      const raw = img.currentSrc || img.src || "";
+      if (!raw || !/^https?:/i.test(raw)) continue;
+      let parsed;
+      try {
+        parsed = new URL(raw);
+      } catch (_) {
+        continue;
+      }
+      if (parsed.hostname !== "cdn.bsky.app") continue;
+      if (parsed.pathname.includes("/img/avatar/")) continue;
+      if (parsed.pathname.includes("/img/banner/")) continue;
+      if (img.closest('[data-testid="userAvatarImage"]')) continue;
+
+      // Skip tiny images that slip past the path filter (link cards' favicons).
+      const w = img.naturalWidth || img.getBoundingClientRect().width || 0;
+      if (w && w < 80) continue;
+
+      const promoted = raw.replace("/img/feed_thumbnail/", "/img/feed_fullsize/");
+      if (seen.has(promoted)) continue;
+      seen.add(promoted);
+      out.push(promoted);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+
   function extractText(post) {
     const direct = post.querySelector('[data-testid="postText"]');
     if (direct) return (direct.innerText || "").trim();
@@ -68,16 +105,17 @@
         });
         return;
       }
+      const images = extractImages(post);
       FS.setBusy(btn, true);
       const card = FS.beginLiveCard(post);
       let finalized = false;
       const finalize = (resp) => {
         if (finalized) return;
         finalized = true;
-        FS.renderResult(post, resp);
+        FS.renderResult(post, resp, text);
         FS.setBusy(btn, false);
       };
-      FS.requestCheckStreaming(text, (event) => {
+      const dispose = FS.requestCheckStreaming(text, images, (event) => {
         if (event.type === "progress") {
           FS.handleProgress(card, event);
         } else if (event.type === "result") {
@@ -91,6 +129,13 @@
           });
         }
       });
+      // Wire the live card's close × to cancel the in-flight check rather
+      // than leaving the background to keep burning tokens after dismiss.
+      card.__factsocialDispose = () => {
+        try { dispose(); } catch (_) {}
+        finalized = true;
+        FS.setBusy(btn, false);
+      };
     });
 
     const wrap = document.createElement("div");

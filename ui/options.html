@@ -11,7 +11,7 @@
       <img src="../icons/icon.svg" width="40" height="40" alt="">
       <div>
         <h1>factSocial</h1>
-        <p class="muted">Fact-check Threads and Bluesky posts using a locally hosted LLM in LM Studio.</p>
+        <p class="muted">Fact-check Threads and Bluesky posts using a locally hosted LLM via LM Studio, or any cloud model via OpenRouter.</p>
       </div>
     </header>
 
@@ -113,16 +113,34 @@
         <button type="button" id="testSearch" class="secondary">Test search</button>
       </fieldset>
 
+      <fieldset class="group">
+        <legend>Post images (vision)</legend>
+        <p class="hint">When enabled, images attached to the post are sent to the model alongside the text. Requires a vision-capable model (GPT-4o, Claude 3.5 Sonnet, Gemini 2.0 Flash, or a multimodal LM Studio model). Image tokens add real cost on paid OpenRouter models.</p>
+
+        <label class="field inline">
+          <input type="checkbox" id="imagesEnabled">
+          <span>Send post images to the model</span>
+        </label>
+
+        <p class="hint">URLs from Threads / Bluesky CDNs are passed directly. If the provider can't fetch a URL, the extension fetches the image itself and embeds it as base64. Up to four images per post.</p>
+      </fieldset>
+
       <label class="field">
         <span class="field-label">System prompt</span>
         <textarea id="systemPrompt" rows="14" spellcheck="false"></textarea>
         <span class="hint">Sent as the system message before every fact-check. The default asks for a strict JSON response and instructs the model to use <code>web_search</code>.</span>
       </label>
 
+      <label class="field">
+        <span class="field-label">Community-note prompt</span>
+        <textarea id="communityNotePrompt" rows="10" spellcheck="false"></textarea>
+        <span class="hint">Sent as the system message when the user clicks <em>Write community note</em> under a verdict. The model receives the original post and the verdict JSON, and is asked to produce a short (≤400&nbsp;char) postable note plus a key source URL. No web search is performed on this call.</span>
+      </label>
+
       <div class="actions">
         <button type="submit" class="primary">Save</button>
         <button type="button" id="reset">Reset to defaults</button>
-        <button type="button" id="test">Test LM Studio</button>
+        <button type="button" id="test">Test connection</button>
         <span id="status" class="status" role="status" aria-live="polite"></span>
       </div>
     </form>
